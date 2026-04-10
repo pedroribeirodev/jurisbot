@@ -15,7 +15,7 @@ export async function setupDatabase(): Promise<void> {
       id SERIAL PRIMARY KEY,
       text TEXT NOT NULL,
       source TEXT NOT NULL,
-      article TEXT NOT NULL,
+      section TEXT NOT NULL,
       embedding vector(3072)
     )
   `);
@@ -24,21 +24,21 @@ export async function setupDatabase(): Promise<void> {
 export async function insertChunk(
   text: string,
   source: string,
-  article: string,
+  section: string,
   embedding: number[],
 ): Promise<void> {
   await pool.query(
-    "INSERT INTO chunks (text, source, article, embedding) VALUES ($1, $2, $3, $4)",
-    [text, source, article, JSON.stringify(embedding)],
+    "INSERT INTO chunks (text, source, section, embedding) VALUES ($1, $2, $3, $4)",
+    [text, source, section, JSON.stringify(embedding)],
   );
 }
 
 export async function searchSimilar(
   embedding: number[],
   limit: number = 5,
-): Promise<{ text: string; source: string; article: string; score: number }[]> {
+): Promise<{ text: string; source: string; section: string; score: number }[]> {
   const result = await pool.query(
-    `SELECT text, source, article, 
+    `SELECT text, source, section, 
      1 - (embedding <=> $1::vector) as score
      FROM chunks 
      ORDER BY embedding <=> $1::vector 

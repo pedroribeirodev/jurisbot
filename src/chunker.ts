@@ -1,38 +1,38 @@
 import fs from "fs";
-import path from "path";
 
 export interface Chunk {
   text: string;
   source: string;
-  article: string;
+  section: string;
 }
 
-export function chunkDocuments(folder: string): Chunk[] {
+export function chunkDocuments(filePath: string): Chunk[] {
   const chunks: Chunk[] = [];
-  const files = fs
-    .readdirSync(folder)
-    .filter((f: string) => f.endsWith(".txt"));
+  const content = fs.readFileSync(filePath, "utf-8");
 
-  for (const file of files) {
-    const content = fs.readFileSync(path.join(folder, file), "utf-8");
-    const lines = content.split("\n");
+  // Separa cada bula pelo ---
+  const bulas = content.split(/\n---\n/).filter((b) => b.trim());
 
-    const header = lines[0] ?? file;
+  for (const bula of bulas) {
+    const lines = bula.trim().split("\n");
 
-    const fullText = content;
-    const articles = fullText.split(/(?=Art\.\s*\d)/);
+    // Primeira linha é o nome da bula (ex: "BULA: DIPIRONA SÓDICA 500mg")
+    const header = lines[0] ?? "Bula desconhecida";
 
-    for (const article of articles) {
-      const trimmed = article.trim();
-      if (!trimmed || !trimmed.startsWith("Art.")) continue;
+    // Divide por seção (INDICAÇÕES, CONTRAINDICAÇÕES, etc.)
+    const sections = bula.split(/\n(?=[A-ZÇÃÕÉ]{3,})/).filter((s) => s.trim());
 
-      const match = trimmed.match(/^Art\.\s*\d+[º°]?/);
-      const articleId = match ? match[0] : "Art. ?";
+    for (const section of sections) {
+      const trimmed = section.trim();
+      if (!trimmed || trimmed.startsWith("BULA:")) continue;
+
+      // Pega o nome da seção (primeira linha)
+      const sectionName = trimmed.split("\n")[0] ?? "Seção";
 
       chunks.push({
         text: trimmed,
         source: header,
-        article: articleId,
+        section: sectionName,
       });
     }
   }
